@@ -1,0 +1,3 @@
+أضف المفتاح التالي داخل dict في ios/Runner/Info.plist:
+<key>NSMicrophoneUsageDescription</key>
+<string>يستخدم Baby Guard الميكروفون لاكتشاف الأصوات في غرفة الطفل.</string>
