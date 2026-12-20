@@ -1,0 +1,68 @@
+
+name: Build Baby Guard APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get project files
+        uses: actions/checkout@v4
+
+      - name: Install Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android project files
+        run: |
+          flutter create --project-name baby_guard --org com.babyguard --platforms android /tmp/baby_guard_scaffold
+          rm -rf android
+          cp -R /tmp/baby_guard_scaffold/android ./android
+
+      - name: Add app permissions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          s = s.replace(
+              '<manifest ',
+              '<manifest ',
+              1
+          )
+          marker = '    <application'
+          permissions = (
+              '    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n'
+              '    <uses-permission android:name="android.permission.INTERNET" />\n'
+          )
+          s = s.replace(marker, permissions + marker, 1)
+          p.write_text(s)
+          PY
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Build APK
+        run: flutter build apk --release
+
+      - name: Save APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: baby-guard-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
